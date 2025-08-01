@@ -1,0 +1,14 @@
+{
+  "name": "trending-gaming-pc-vue-248cb171",
+  "version": "1.0.0",
+  "description": "🤖 Gerado pela AWS Amazon Q CLI - Vue.js 3 app sobre Gaming PC",
+  "main": "index.html",
+  "keywords": [
+    "Gaming PC",
+    "vue",
+    "aws-amazon-q-cli",
+    "ai-generated"
+  ],
+  "author": "AWS Amazon Q CLI (AI Generated)",
+  "license": "MIT"
+}

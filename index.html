@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gaming PC Builder Simulator</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .component-selected {
+            border: 3px solid #10b981;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        .performance-bar {
+            transition: width 0.5s ease;
+        }
+        .glow {
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white">
+    <div id="app">
+        <!-- Header -->
+        <header class="gradient-bg shadow-lg">
+            <div class="container mx-auto px-4 py-6">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-desktop text-3xl text-white"></i>
+                        <h1 class="text-3xl font-bold text-white">Gaming PC Builder</h1>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-white/80 text-sm">Preço Total</p>
+                        <p class="text-2xl font-bold text-white">R$ {{ totalPrice.toLocaleString('pt-BR') }}</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Performance Dashboard -->
+        <div class="container mx-auto px-4 py-6">
+            <div class="bg-gray-800 rounded-lg p-6 mb-6 glow">
+                <h2 class="text-2xl font-bold mb-4 text-center">
+                    <i class="fas fa-chart-line mr-2"></i>Performance do Sistema
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="text-center">
+                        <div class="relative w-32 h-32 mx-auto mb-2">
+                            <svg class="w-32 h-32 transform -rotate-90">
+                                <circle cx="64" cy="64" r="56" stroke="currentColor" stroke-width="8" fill="transparent" class="text-gray-700"/>
+                                <circle cx="64" cy="64" r="56" stroke="currentColor" stroke-width="8" fill="transparent" 
+                                        :stroke-dasharray="351.86" :stroke-dashoffset="351.86 - (351.86 * gamingScore) / 100"
+                                        class="text-green-500 transition-all duration-1000"/>
+                            </svg>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <span class="text-2xl font-bold">{{ gamingScore }}%</span>
+                            </div>
+                        </div>
+                        <p class="text-lg font-semibold">Gaming Score</p>
+                    </div>
+                    <div class="text-center">
+                        <div class="relative w-32 h-32 mx-auto mb-2">
+                            <svg class="w-32 h-32 transform -rotate-90">
+                                <circle cx="64" cy="64" r="56" stroke="currentColor" stroke-width="8" fill="transparent" class="text-gray-700"/>
+                                <circle cx="64" cy="64" r="56" stroke="currentColor" stroke-width="8" fill="transparent" 
+                                        :stroke-dasharray="351.86" :stroke-dashoffset="351.86 - (351.86 * performanceScore) / 100"
+                                        class="text-blue-500 transition-all duration-1000"/>
+                            </svg>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <span class="text-2xl font-bold">{{ performanceScore }}%</span>
+                            </div>
+                        </div>
+                        <p class="text-lg font-semibold">Performance</p>
+                    </div>
+                    <div class="text-center">
+                        <div class="relative w-32 h-32 mx-auto mb-2">
+                            <svg class="w-32 h-32 transform -rotate-90">
+                                <circle cx="64" cy="64" r="56" stroke="currentColor" stroke-width="8" fill="transparent" class="text-gray-700"/>
+                                <circle cx="64" cy="64" r="56" stroke="currentColor" stroke-width="8" fill="transparent" 
+                                        :stroke-dasharray="351.86" :stroke-dashoffset="351.86 - (351.86 * valueScore) / 100"
+                                        class="text-yellow-500 transition-all duration-1000"/>
+                            </svg>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <span class="text-2xl font-bold">{{ valueScore }}%</span>
+                            </div>
+                        </div>
+                        <p class="text-lg font-semibold">Custo-Benefício</p>
+                    </div>
+                </div>
+                <div class="mt-6 text-center">
+                    <p class="text-lg">
+                        <span class="font-bold text-green-400">Classificação:</span> 
+                        {{ getPerformanceRating() }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Component Categories -->
+        <div class="container mx-auto px-4 pb-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Component Selection -->
+                <div>
+                    <h2 class="text-2xl font-bold mb-6">
+                        <i class="fas fa-cogs mr-2"></i>Selecione os Componentes
+                    </h2>
+                    
+                    <!-- Category Tabs -->
+                    <div class="flex flex-wrap gap-2 mb-6">
+                        <button v-for="category in categories" :key="category.id"
+                                @click="activeCategory = category.id"
+                                :class="['px-4 py-2 rounded-lg font-semibold transition-all', 
+                                        activeCategory === category.id ? 'bg-green-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600']">
+                            <i :class="category.icon + ' mr-2'"></i>{{ category.name }}
+                        </button>
+                    </div>
+
+                    <!-- Components Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div v-for="component in getComponentsByCategory(activeCategory)" :key="component.id"
+                             @click="selectComponent(activeCategory, component)"
+                             :class="['bg-gray-800 rounded-lg p-4 cursor-pointer card-hover border-2', 
+                                     isSelected(activeCategory, component.id) ? 'component-selected border-green-500' : 'border-gray-700 hover:border-gray-600']">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="font-bold text-lg">{{ component.name }}</h3>
+                                <span class="text-green-400 font-bold">R$ {{ component.price.toLocaleString('pt-BR') }}</span>
+                            </div>
+                            <p class="text-gray-400 text-sm mb-3">{{ component.description }}</p>
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-2">
+                                    <div class="flex">
+                                        <i v-for="n in 5" :key="n" 
+                                           :class="['fas fa-star text-sm', n <= component.rating ? 'text-yellow-400' : 'text-gray-600']"></i>
+                                    </div>
+                                    <span class="text-sm text-gray-400">({{ component.rating }}/5)</span>
+                                </div>
+                                <div class="text-sm text-gray-400">
+                                    Performance: {{ component.performance }}%
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Selected Build -->
+                <div>
+                    <h2 class="text-2xl font-bold mb-6">
+                        <i class="fas fa-list mr-2"></i>Sua Build
+                    </h2>
+                    
+                    <div class="bg-gray-800 rounded-lg p-6 mb-6">
+                        <div v-for="category in categories" :key="category.id" class="mb-4">
+                            <div class="flex items-center justify-between p-3 bg-gray-700 rounded-lg">
+                                <div class="flex items-center space-x-3">
+                                    <i :class="category.icon + ' text-xl text-green-400'"></i>
+                                    <div>
+                                        <p class="font-semibold">{{ category.name }}</p>
+                                        <p class="text-sm text-gray-400">
+                                            {{ selectedComponents[category.id] ? selectedComponents[category.id].name : 'Não selecionado' }}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <p class="font-bold text-green-400">
+                                        R$ {{ selectedComponents[category.id] ? selectedComponents[category.id].price.toLocaleString('pt-BR') : '0' }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="border-t border-gray-600 pt-4 mt-4">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xl font-bold">Total:</span>
+                                <span class="text-2xl font-bold text-green-400">R$ {{ totalPrice.toLocaleString('pt-BR') }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="space-y-3">
+                        <button @click="generateRandomBuild" 
+                                class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg transition-all">
+                            <i class="fas fa-random mr-2"></i>Build Aleatória
+                        </button>
+                        <button @click="clearBuild" 
+                                class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition-all">
+                            <i class="fas fa-trash mr-2"></i>Limpar Build
+                        </button>
+                        <button @click="shareBuild" 
+                                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition-all">
+                            <i class="fas fa-share mr-2"></i>Compartilhar Build
+                        </button>
+                    </div>
+
+                    <!-- Gaming Recommendations -->
+                    <div class="mt-6 bg-gray-800 rounded-lg p-6">
+                        <h3 class="text-lg font-bold mb-4">
+                            <i class="fas fa-gamepad mr-2 text-green-400"></i>Jogos Recomendados
+                        </h3>
+                        <div class="space-y-2">
+                            <div v-for="game in getRecommendedGames()" :key="game.name" 
+                                 class="flex justify-between items-center p-2 bg-gray-700 rounded">
+                                <span>{{ game.name }}</span>
+                                <span :class="['px-2 py-1 rounded text-xs font-bold', getGamePerformanceClass(game.fps)]">
+                                    {{ game.fps }} FPS
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="bg-gray-800 py-6 mt-12">
+            <div class="container mx-auto px-4 text-center">
+                <p class="text-gray-400 mb-2">
+                    🤖 <strong>100% Gerado por AWS Amazon Q CLI</strong>
+                </p>
+                <p class="text-gray-500 text-sm">
+                    Gaming PC Builder Simulator - Vue.js 3 | Criado com IA
+                </p>
+            </div>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
